@@ -598,7 +598,7 @@ function handleLogin(e) {
   })
   .then(res => res.json())
   .then(data => {
-    if (data.ok) {
+    if (data.authenticated) {
       sessionPassword = password;
       document.getElementById('loginScreen').style.display = 'none';
       document.getElementById('chatScreen').style.display = 'flex';
