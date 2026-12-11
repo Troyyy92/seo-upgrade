@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coach SEO — Upgrade</title>
+<style>
+  :root {
+    --bg-primary: #0F1117;
+    --bg-secondary: #1A1D2E;
+    --bg-input: #242738;
+    --accent: #6C5CE7;
+    --accent-hover: #5A4BD1;
+    --text-primary: #F0F0F5;
+    --text-secondary: #9A9CB0;
+    --text-muted: #6B6D80;
+    --border: #2E3148;
+    --success: #00C781;
+    --error: #FF6B6B;
+    --user-bubble: #6C5CE7;
+    --assistant-bubble: #1E2235;
+    --shadow: 0 4px 24px rgba(0,0,0,0.3);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ===== LOGIN SCREEN ===== */
+  .login-screen {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    padding: 20px;
+  }
+
+  .login-card {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 48px 40px;
+    max-width: 420px;
+    width: 100%;
+    box-shadow: var(--shadow);
+    text-align: center;
+  }
+
+  .login-logo {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 8px;
+  }
+
+  .login-logo span {
+    color: var(--accent);
+  }
+
+  .login-subtitle {
+    color: var(--text-secondary);
+    font-size: 15px;
+    margin-bottom: 32px;
+    line-height: 1.5;
+  }
+
+  .login-field {
+    position: relative;
+    margin-bottom: 16px;
+  }
+
+  .login-field input {
+    width: 100%;
+    padding: 14px 16px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text-primary);
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .login-field input:focus {
+    border-color: var(--accent);
+  }
+
+  .login-field input::placeholder {
+    color: var(--text-muted);
+  }
+
+  .login-btn {
+    width: 100%;
+    padding: 14px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+    margin-top: 8px;
+  }
+
+  .login-btn:hover {
+    background: var(--accent-hover);
+  }
+
+  .login-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .login-error {
+    color: var(--error);
+    font-size: 13px;
+    margin-top: 12px;
+    display: none;
+  }
+
+  .login-footer {
+    color: var(--text-muted);
+    font-size: 12px;
+    margin-top: 24px;
+  }
+
+  /* ===== CHAT SCREEN ===== */
+  .chat-screen {
+    display: none;
+    flex-direction: column;
+    height: 100vh;
+  }
+
+  .chat-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .chat-header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .chat-header-dot {
+    width: 10px;
+    height: 10px;
+    background: var(--success);
+    border-radius: 50%;
+  }
+
+  .chat-header-title {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .chat-header-title span {
+    color: var(--accent);
+  }
+
+  .chat-header-badge {
+    font-size: 11px;
+    color: var(--text-muted);
+    background: var(--bg-input);
+    padding: 4px 10px;
+    border-radius: 20px;
+  }
+
+  .chat-header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .new-chat-btn {
+    padding: 8px 16px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text-secondary);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .new-chat-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .token-counter {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  /* Messages area */
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .chat-messages::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .chat-messages::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .chat-messages::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 3px;
+  }
+
+  .message {
+    display: flex;
+    gap: 12px;
+    max-width: 80%;
+    animation: fadeIn 0.3s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .message.user {
+    align-self: flex-end;
+    flex-direction: row-reverse;
+  }
+
+  .message-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .message.assistant .message-avatar {
+    background: var(--accent);
+    color: white;
+  }
+
+  .message.user .message-avatar {
+    background: var(--bg-input);
+    color: var(--text-secondary);
+  }
+
+  .message-content {
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+  }
+
+  .message.assistant .message-content {
+    background: var(--assistant-bubble);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+  }
+
+  .message.user .message-content {
+    background: var(--user-bubble);
+    color: white;
+  }
+
+  /* Markdown in assistant messages */
+  .message.assistant .message-content h1,
+  .message.assistant .message-content h2,
+  .message.assistant .message-content h3 {
+    margin: 16px 0 8px 0;
+    font-weight: 600;
+  }
+
+  .message.assistant .message-content h1:first-child,
+  .message.assistant .message-content h2:first-child,
+  .message.assistant .message-content h3:first-child {
+    margin-top: 0;
+  }
+
+  .message.assistant .message-content h2 { font-size: 16px; }
+  .message.assistant .message-content h3 { font-size: 15px; color: var(--accent); }
+
+  .message.assistant .message-content ul,
+  .message.assistant .message-content ol {
+    padding-left: 20px;
+    margin: 8px 0;
+  }
+
+  .message.assistant .message-content li {
+    margin: 4px 0;
+  }
+
+  .message.assistant .message-content strong {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .message.assistant .message-content code {
+    background: var(--bg-input);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 13px;
+  }
+
+  .message.assistant .message-content table {
+    border-collapse: collapse;
+    margin: 12px 0;
+    width: 100%;
+    font-size: 13px;
+  }
+
+  .message.assistant .message-content th,
+  .message.assistant .message-content td {
+    border: 1px solid var(--border);
+    padding: 8px 12px;
+    text-align: left;
+  }
+
+  .message.assistant .message-content th {
+    background: var(--bg-input);
+    font-weight: 600;
+  }
+
+  /* Typing indicator */
+  .typing-indicator {
+    display: none;
+    align-self: flex-start;
+    padding: 12px 16px;
+    background: var(--assistant-bubble);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .typing-indicator span {
+    width: 8px;
+    height: 8px;
+    background: var(--text-muted);
+    border-radius: 50%;
+    animation: bounce 1.4s infinite ease-in-out;
+  }
+
+  .typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+  .typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+
+  @keyframes bounce {
+    0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+    40% { transform: scale(1); opacity: 1; }
+  }
+
+  /* Welcome message */
+  .welcome-message {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-secondary);
+  }
+
+  .welcome-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+  }
+
+  .welcome-message h2 {
+    font-size: 20px;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+  }
+
+  .welcome-message p {
+    font-size: 14px;
+    line-height: 1.6;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  .welcome-suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 24px;
+  }
+
+  .suggestion-chip {
+    padding: 8px 16px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    color: var(--text-secondary);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .suggestion-chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Input area */
+  .chat-input-area {
+    padding: 16px 24px 24px;
+    background: var(--bg-secondary);
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .chat-input-wrapper {
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+    max-width: 800px;
+    margin: 0 auto;
+  }
+
+  .chat-input {
+    flex: 1;
+    padding: 14px 16px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--text-primary);
+    font-size: 14px;
+    font-family: inherit;
+    resize: none;
+    outline: none;
+    max-height: 150px;
+    min-height: 48px;
+    line-height: 1.5;
+    transition: border-color 0.2s;
+  }
+
+  .chat-input:focus {
+    border-color: var(--accent);
+  }
+
+  .chat-input::placeholder {
+    color: var(--text-muted);
+  }
+
+  .send-btn {
+    width: 48px;
+    height: 48px;
+    background: var(--accent);
+    border: none;
+    border-radius: 12px;
+    color: white;
+    font-size: 20px;
+    cursor: pointer;
+    transition: background 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .send-btn:hover {
+    background: var(--accent-hover);
+  }
+
+  .send-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .send-btn svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .message { max-width: 95%; }
+    .chat-header { padding: 12px 16px; }
+    .chat-messages { padding: 16px; }
+    .chat-input-area { padding: 12px 16px 16px; }
+    .login-card { padding: 32px 24px; }
+    .welcome-suggestions { flex-direction: column; align-items: center; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">Coach SEO <span>Upgrade</span></div>
+    <p class="login-subtitle">Assistant de redaction SEO pour les consultants Upgrade.<br>Entrez le mot de passe pour acceder au coach.</p>
+    <form id="loginForm" onsubmit="handleLogin(event)">
+      <div class="login-field">
+        <input type="password" id="passwordInput" placeholder="Mot de passe" autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="login-btn" id="loginBtn">Acceder au coach</button>
+      <p class="login-error" id="loginError">Mot de passe incorrect. Contactez votre referent Upgrade.</p>
+    </form>
+    <p class="login-footer">Upgrade - Agence Product Design & UX</p>
+  </div>
+</div>
+
+<!-- CHAT SCREEN -->
+<div class="chat-screen" id="chatScreen">
+  <!-- Header -->
+  <div class="chat-header">
+    <div class="chat-header-left">
+      <div class="chat-header-dot"></div>
+      <div class="chat-header-title">Coach SEO <span>Upgrade</span></div>
+      <div class="chat-header-badge">Claude Sonnet 4</div>
+    </div>
+    <div class="chat-header-right">
+      <button class="new-chat-btn" onclick="newChat()">Nouvelle conversation</button>
+      <span class="token-counter" id="tokenCounter"></span>
+    </div>
+  </div>
+
+  <!-- Messages -->
+  <div class="chat-messages" id="chatMessages">
+    <div class="welcome-message" id="welcomeMessage">
+      <div class="welcome-icon">&#9998;</div>
+      <h2>Coach de redaction SEO</h2>
+      <p>Je vous accompagne dans la redaction d'articles pour le blog d'Upgrade. Use case terrain, article d'expertise, relecture de brouillon : dites-moi ou vous en etes.</p>
+      <div class="welcome-suggestions">
+        <div class="suggestion-chip" onclick="useSuggestion(this)">Je veux ecrire un use case</div>
+        <div class="suggestion-chip" onclick="useSuggestion(this)">J'ai un brouillon a relire</div>
+        <div class="suggestion-chip" onclick="useSuggestion(this)">Article d'expertise sur le design system</div>
+        <div class="suggestion-chip" onclick="useSuggestion(this)">Quels mots-cles pour l'UX research ?</div>
+      </div>
+    </div>
+
+    <div class="typing-indicator" id="typingIndicator">
+      <span></span><span></span><span></span>
+    </div>
+  </div>
+
+  <!-- Input -->
+  <div class="chat-input-area">
+    <div class="chat-input-wrapper">
+      <textarea class="chat-input" id="chatInput" placeholder="Ecrivez votre message..." rows="1" onkeydown="handleKeyDown(event)" oninput="autoResize(this)"></textarea>
+      <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="22" y1="2" x2="11" y2="13"></line>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== CONFIG =====
+// IMPORTANT: Change this to your Cloudflare Worker URL after deployment
+const WORKER_URL = 'https://coach-seo-upgrade.tardieurobin.workers.dev';
+
+let conversationHistory = [];
+let totalTokens = { input: 0, output: 0 };
+let sessionPassword = '';
+
+// ===== LOGIN =====
+function handleLogin(e) {
+  e.preventDefault();
+  const password = document.getElementById('passwordInput').value;
+  const loginBtn = document.getElementById('loginBtn');
+  const loginError = document.getElementById('loginError');
+
+  loginBtn.disabled = true;
+  loginBtn.textContent = 'Connexion...';
+  loginError.style.display = 'none';
+
+  fetch(WORKER_URL + '/auth', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password })
+  })
+  .then(res => res.json())
+  .then(data => {
+    if (data.ok) {
+      sessionPassword = password;
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('chatScreen').style.display = 'flex';
+      document.getElementById('chatInput').focus();
+    } else {
+      loginError.style.display = 'block';
+      loginBtn.disabled = false;
+      loginBtn.textContent = 'Acceder au coach';
+    }
+  })
+  .catch(() => {
+    loginError.textContent = 'Erreur de connexion. Verifiez votre reseau.';
+    loginError.style.display = 'block';
+    loginBtn.disabled = false;
+    loginBtn.textContent = 'Acceder au coach';
+  });
+}
+
+// ===== CHAT =====
+function sendMessage(text) {
+  const input = document.getElementById('chatInput');
+  const message = text || input.value.trim();
+  if (!message) return;
+
+  // Hide welcome
+  const welcome = document.getElementById('welcomeMessage');
+  if (welcome) welcome.style.display = 'none';
+
+  // Add user message
+  addMessage('user', message);
+  conversationHistory.push({ role: 'user', content: message });
+
+  // Clear input
+  input.value = '';
+  autoResize(input);
+  document.getElementById('sendBtn').disabled = true;
+
+  // Show typing
+  const typing = document.getElementById('typingIndicator');
+  typing.style.display = 'flex';
+  scrollToBottom();
+
+  // Call worker
+  fetch(WORKER_URL + '/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      password: sessionPassword,
+      messages: conversationHistory
+    })
+  })
+  .then(res => {
+    if (!res.ok) throw new Error('Erreur ' + res.status);
+    return res.json();
+  })
+  .then(data => {
+    typing.style.display = 'none';
+
+    if (data.error) {
+      addMessage('assistant', 'Erreur : ' + data.error);
+      return;
+    }
+
+    const reply = data.response;
+    addMessage('assistant', reply);
+    conversationHistory.push({ role: 'assistant', content: reply });
+
+    // Update token counter
+    if (data.usage) {
+      totalTokens.input += data.usage.input_tokens || 0;
+      totalTokens.output += data.usage.output_tokens || 0;
+      updateTokenCounter();
+    }
+  })
+  .catch(err => {
+    typing.style.display = 'none';
+    addMessage('assistant', 'Erreur de communication avec le serveur. Reessayez dans un instant.');
+  });
+}
+
+function addMessage(role, content) {
+  const container = document.getElementById('chatMessages');
+  const typing = document.getElementById('typingIndicator');
+
+  const msgDiv = document.createElement('div');
+  msgDiv.className = 'message ' + role;
+
+  const avatar = document.createElement('div');
+  avatar.className = 'message-avatar';
+  avatar.textContent = role === 'assistant' ? 'U' : '👤';
+
+  const contentDiv = document.createElement('div');
+  contentDiv.className = 'message-content';
+
+  if (role === 'assistant') {
+    contentDiv.innerHTML = renderMarkdown(content);
+  } else {
+    contentDiv.textContent = content;
+  }
+
+  msgDiv.appendChild(avatar);
+  msgDiv.appendChild(contentDiv);
+  container.insertBefore(msgDiv, typing);
+  scrollToBottom();
+}
+
+// Simple markdown renderer
+function renderMarkdown(text) {
+  let html = text
+    // Escape HTML
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    // Headers
+    .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+    .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+    .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+    // Bold
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    // Italic
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    // Inline code
+    .replace(/`(.+?)`/g, '<code>$1</code>')
+    // Unordered lists
+    .replace(/^- (.+)$/gm, '<li>$1</li>')
+    // Tables (basic)
+    .replace(/\|(.+)\|/g, function(match) {
+      if (match.match(/^\|[\s-|]+\|$/)) return ''; // separator row
+      const cells = match.split('|').filter(c => c.trim());
+      const cellHtml = cells.map(c => '<td>' + c.trim() + '</td>').join('');
+      return '<tr>' + cellHtml + '</tr>';
+    })
+    // Line breaks
+    .replace(/\n\n/g, '</p><p>')
+    .replace(/\n/g, '<br>');
+
+  // Wrap lists
+  html = html.replace(/(<li>.*?<\/li>)+/gs, '<ul>$&</ul>');
+
+  // Wrap tables
+  html = html.replace(/(<tr>.*?<\/tr>)+/gs, '<table>$&</table>');
+
+  // Wrap in paragraphs
+  html = '<p>' + html + '</p>';
+  html = html.replace(/<p><\/p>/g, '');
+
+  return html;
+}
+
+function scrollToBottom() {
+  const container = document.getElementById('chatMessages');
+  setTimeout(() => container.scrollTop = container.scrollHeight, 50);
+}
+
+function updateTokenCounter() {
+  const el = document.getElementById('tokenCounter');
+  const total = totalTokens.input + totalTokens.output;
+  if (total > 0) {
+    el.textContent = Math.round(total / 1000) + 'k tokens';
+  }
+}
+
+function handleKeyDown(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function autoResize(textarea) {
+  textarea.style.height = 'auto';
+  textarea.style.height = Math.min(textarea.scrollHeight, 150) + 'px';
+  document.getElementById('sendBtn').disabled = !textarea.value.trim();
+}
+
+function useSuggestion(el) {
+  sendMessage(el.textContent);
+}
+
+function newChat() {
+  conversationHistory = [];
+  totalTokens = { input: 0, output: 0 };
+  document.getElementById('tokenCounter').textContent = '';
+
+  const container = document.getElementById('chatMessages');
+  // Remove all messages but keep welcome and typing
+  const messages = container.querySelectorAll('.message');
+  messages.forEach(m => m.remove());
+
+  document.getElementById('welcomeMessage').style.display = 'block';
+  document.getElementById('typingIndicator').style.display = 'none';
+}
+
+// Auto-focus password on load
+document.getElementById('passwordInput').focus();
+</script>
+
+</body>
+</html>
