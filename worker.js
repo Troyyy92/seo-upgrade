@@ -10,11 +10,11 @@
  *   - ALLOWED_ORIGIN : URL du frontend GitHub Pages (ex: https://upgrade-agency.github.io)
  */
 
-import { REFERENCES } from './references.js';
+import { REFERENCES_CORE, REFERENCES_KEYWORDS_FULL } from './references.js';
 
-// --- System prompt ---
+// --- System prompt (dynamique) ---
 
-const SYSTEM_PROMPT = `Tu es l'assistant IA des consultants d'Upgrade, agence UX design et product management (upgrade.fr).
+const SYSTEM_PROMPT_BASE = `Tu es l'assistant IA des consultants d'Upgrade, agence UX design et product management (upgrade.fr).
 
 ## Ta specialite : coaching redaction SEO
 
@@ -56,7 +56,42 @@ N'emploie jamais de tiret cadratin (U+2014) ni de tiret demi-cadratin (U+2013). 
 
 # FICHES DE REFERENCE SEO (audit Baptiste Clair, novembre 2026)
 
-${REFERENCES}`;
+${REFERENCES_CORE}`;
+
+// --- Detection de besoin keywords-full ---
+
+const KEYWORDS_TRIGGERS = [
+  'mot-cle', 'mots-cle', 'mot cle', 'mots cle', 'keyword',
+  'rediger', 'redaction', 'ecrire un article', 'structure article',
+  'etape 2', 'etape 3', 'etape 4', 'etape 5', 'etape 6', 'etape 7',
+  'title', 'h1', 'meta', 'chapo', 'chapô',
+  'relecture', 'brouillon', 'premier jet',
+  'use case', 'article expertise', 'article d\'expertise',
+  'volume de recherche', 'longue traine', 'intention de recherche',
+  'faq', 'maillage', 'cocon', 'pilier',
+  'seo', 'referencement',
+];
+
+function needsKeywordsFull(messages) {
+  // Cherche dans les 3 derniers messages user
+  const recentUserMsgs = messages
+    .filter(m => m.role === 'user')
+    .slice(-3)
+    .map(m => (m.content || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''));
+
+  const text = recentUserMsgs.join(' ');
+  return KEYWORDS_TRIGGERS.some(trigger => {
+    const normalized = trigger.normalize('NFD').replace(/[̀-ͯ]/g, '');
+    return text.includes(normalized);
+  });
+}
+
+function buildSystemPrompt(includeKeywords) {
+  if (includeKeywords) {
+    return SYSTEM_PROMPT_BASE + '\n' + REFERENCES_KEYWORDS_FULL;
+  }
+  return SYSTEM_PROMPT_BASE;
+}
 
 // --- CORS headers ---
 
@@ -142,6 +177,10 @@ export default {
         content: typeof m.content === 'string' ? m.content.slice(0, 10000) : '',
       }));
 
+    // Determine si on a besoin de keywords-full
+    const includeKeywords = needsKeywordsFull(sanitizedMessages);
+    const systemPrompt = buildSystemPrompt(includeKeywords);
+
     // Call Claude API
     try {
       const response = await fetch('https://api.anthropic.com/v1/messages', {
@@ -154,8 +193,8 @@ export default {
         body: JSON.stringify({
           model: 'claude-sonnet-5',
           max_tokens: 4096,
-          cache_control: { type: 'ephemeral' },
-          system: SYSTEM_PROMPT,
+          cache_control: { type: 'ephemeral', ttl: '1h' },
+          system: systemPrompt,
           messages: sanitizedMessages,
         }),
       });
@@ -184,6 +223,7 @@ export default {
           output_tokens: data.usage?.output_tokens,
           cache_creation_input_tokens: data.usage?.cache_creation_input_tokens || 0,
           cache_read_input_tokens: data.usage?.cache_read_input_tokens || 0,
+          keywords_loaded: includeKeywords,
         }
       }), {
         status: 200,
