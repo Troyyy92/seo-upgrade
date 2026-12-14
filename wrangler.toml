@@ -1,0 +1,14 @@
+# Configuration Cloudflare Worker
+# Documentation : https://developers.cloudflare.com/workers/wrangler/configuration/
+
+name = "coach-seo-upgrade"
+main = "worker.js"
+compatibility_date = "2024-01-01"
+
+# Variables d'environnement (les secrets se configurent via le dashboard ou wrangler secret put)
+# [vars]
+# ALLOWED_ORIGIN = "https://upgrade-agency.github.io"
+# APP_PASSWORD et ANTHROPIC_API_KEY se configurent comme secrets :
+#   npx wrangler secret put ANTHROPIC_API_KEY
+#   npx wrangler secret put APP_PASSWORD
+#   npx wrangler secret put ALLOWED_ORIGIN
