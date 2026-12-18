@@ -225,6 +225,8 @@
   .sidebar-toggle:hover { border-color: var(--accent); color: var(--accent); }
 
   .token-counter { font-size: 11px; color: var(--text-muted); }
+  .logout-btn { background: none; border: 1px solid var(--border); color: var(--text-muted); font-size: 14px; padding: 4px 10px; cursor: pointer; transition: all 0.2s; }
+  .logout-btn:hover { color: var(--error); border-color: var(--error); }
 
   /* Messages area */
   .chat-messages {
@@ -405,6 +407,7 @@
       </div>
       <div class="chat-header-right">
         <span class="token-counter" id="tokenCounter"></span>
+        <button class="logout-btn" onclick="handleLogout()" title="déconnexion">↪</button>
       </div>
     </div>
 
@@ -557,6 +560,19 @@ function toggleSidebar() {
 
 function closeSidebar() {
   document.getElementById('sidebar').classList.remove('open');
+}
+
+// ===== LOGOUT =====
+function handleLogout() {
+  sessionUser = null;
+  sessionPassword = null;
+  conversations = [];
+  currentConversation = null;
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('chatContainer').style.display = 'none';
+  document.getElementById('usernameInput').value = '';
+  document.getElementById('passwordInput').value = '';
+  renderConversationList();
 }
 
 // ===== LOGIN =====
