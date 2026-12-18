@@ -572,6 +572,8 @@ function handleLogout() {
   document.getElementById('loginScreen').style.display = 'flex';
   document.getElementById('usernameInput').value = '';
   document.getElementById('passwordInput').value = '';
+  document.getElementById('loginBtn').disabled = false;
+  document.getElementById('loginBtn').textContent = 'accéder au coach';
 }
 
 // ===== LOGIN =====
