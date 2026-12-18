@@ -568,11 +568,10 @@ function handleLogout() {
   sessionPassword = null;
   conversations = [];
   currentConversation = null;
+  document.getElementById('appLayout').style.display = 'none';
   document.getElementById('loginScreen').style.display = 'flex';
-  document.getElementById('chatContainer').style.display = 'none';
   document.getElementById('usernameInput').value = '';
   document.getElementById('passwordInput').value = '';
-  renderConversationList();
 }
 
 // ===== LOGIN =====
