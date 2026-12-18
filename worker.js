@@ -233,7 +233,7 @@ export default {
           'anthropic-version': '2026-10-21',
         },
         body: JSON.stringify({
-          model: 'claude-sonnet-5',
+          model: 'claude-haiku-5-5',
           max_tokens: 4096,
           cache_control: { type: 'ephemeral', ttl: '1h' },
           system: systemPrompt,
