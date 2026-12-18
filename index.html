@@ -363,7 +363,10 @@
     <p class="login-subtitle">assistant de rédaction seo pour les consultants upgrade.<br>entrez le mot de passe pour accéder au coach.</p>
     <form id="loginForm" onsubmit="handleLogin(event)">
       <div class="login-field">
-        <input type="password" id="passwordInput" placeholder="Mot de passe" autocomplete="current-password" required>
+        <input type="text" id="usernameInput" placeholder="prénom + initiale du nom (ex : thomas.r)" autocomplete="given-name" required>
+      </div>
+      <div class="login-field">
+        <input type="password" id="passwordInput" placeholder="mot de passe" autocomplete="current-password" required>
       </div>
       <button type="submit" class="login-btn" id="loginBtn">accéder au coach</button>
       <p class="login-error" id="loginError">mot de passe incorrect. contactez votre référent upgrade.</p>
@@ -446,19 +449,39 @@ let currentConversationId = null;
 let conversationHistory = [];
 let totalTokens = { input: 0, output: 0 };
 let sessionPassword = '';
+let sessionUser = '';
 
-// ===== STORAGE =====
-function loadConversations() {
+// ===== STORAGE (Cloudflare KV via worker) =====
+async function loadConversations() {
   try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) conversations = JSON.parse(stored);
-  } catch(e) { conversations = []; }
+    const res = await fetch(`${WORKER_URL}/conversations?user=${encodeURIComponent(sessionUser)}&password=${encodeURIComponent(sessionPassword)}`);
+    const data = await res.json();
+    if (data.conversations) conversations = data.conversations;
+  } catch(e) {
+    // Fallback localStorage
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY + ':' + sessionUser);
+      if (stored) conversations = JSON.parse(stored);
+    } catch(e2) { conversations = []; }
+  }
 }
 
 function saveConversations() {
+  // Sauvegarde locale immediate (cache)
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations));
+    localStorage.setItem(STORAGE_KEY + ':' + sessionUser, JSON.stringify(conversations));
   } catch(e) { /* localStorage full or unavailable */ }
+
+  // Sync vers KV (asynchrone, non bloquant)
+  fetch(`${WORKER_URL}/conversations`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      password: sessionPassword,
+      user: sessionUser,
+      conversations: conversations,
+    })
+  }).catch(() => { /* echec KV silencieux, le localStorage reste */ });
 }
 
 function getCurrentConversation() {
@@ -537,42 +560,51 @@ function closeSidebar() {
 }
 
 // ===== LOGIN =====
-function handleLogin(e) {
+async function handleLogin(e) {
   e.preventDefault();
+  const username = document.getElementById('usernameInput').value.trim();
   const password = document.getElementById('passwordInput').value;
   const loginBtn = document.getElementById('loginBtn');
   const loginError = document.getElementById('loginError');
+
+  if (!username) {
+    loginError.textContent = 'entrez votre prénom.';
+    loginError.style.display = 'block';
+    return;
+  }
 
   loginBtn.disabled = true;
   loginBtn.textContent = 'connexion...';
   loginError.style.display = 'none';
 
-  fetch(WORKER_URL + '/auth', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ password })
-  })
-  .then(res => res.json())
-  .then(data => {
+  try {
+    const res = await fetch(WORKER_URL + '/auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password })
+    });
+    const data = await res.json();
+
     if (data.authenticated) {
       sessionPassword = password;
+      sessionUser = username;
       document.getElementById('loginScreen').style.display = 'none';
       document.getElementById('appLayout').style.display = 'flex';
-      loadConversations();
+      await loadConversations();
       renderSidebar();
       document.getElementById('chatInput').focus();
     } else {
+      loginError.textContent = 'mot de passe incorrect. contactez votre référent upgrade.';
       loginError.style.display = 'block';
       loginBtn.disabled = false;
       loginBtn.textContent = 'accéder au coach';
     }
-  })
-  .catch(() => {
+  } catch(err) {
     loginError.textContent = 'erreur de connexion. vérifiez votre réseau.';
     loginError.style.display = 'block';
     loginBtn.disabled = false;
     loginBtn.textContent = 'accéder au coach';
-  });
+  }
 }
 
 // ===== CONVERSATIONS =====
@@ -804,8 +836,8 @@ function useSuggestion(el) {
   sendMessage(el.textContent);
 }
 
-// Auto-focus password on load
-document.getElementById('passwordInput').focus();
+// Auto-focus username on load
+document.getElementById('usernameInput').focus();
 </script>
 
 </body>

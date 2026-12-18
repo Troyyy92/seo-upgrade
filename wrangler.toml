@@ -12,3 +12,6 @@ compatibility_date = "2024-01-01"
 #   npx wrangler secret put ANTHROPIC_API_KEY
 #   npx wrangler secret put APP_PASSWORD
 #   npx wrangler secret put ALLOWED_ORIGIN
+[[kv_namespaces]]
+binding = "CONVERSATIONS_KV"
+id = "bfd06effb5504285acf59540b23c1520"  # <-- remplace par l'ID retourné à l'étape 1

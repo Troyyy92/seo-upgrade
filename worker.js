@@ -8,6 +8,7 @@
  *   - ANTHROPIC_API_KEY : cle API Anthropic
  *   - APP_PASSWORD : mot de passe d'acces pour les consultants
  *   - ALLOWED_ORIGIN : URL du frontend GitHub Pages (ex: https://upgrade-agency.github.io)
+ *   - CONVERSATIONS_KV : binding KV pour stocker les historiques de conversation
  */
 
 import { REFERENCES_CORE, REFERENCES_KEYWORDS_FULL } from './references.js';
@@ -103,7 +104,7 @@ function corsHeaders(origin, allowedOrigin) {
 
   return {
     'Access-Control-Allow-Origin': isAllowed ? origin : '',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Access-Control-Max-Age': '86400',
   };
@@ -122,7 +123,30 @@ export default {
       return new Response(null, { status: 204, headers });
     }
 
-    // Only POST allowed
+    const url = new URL(request.url);
+
+    // --- Route: GET /conversations?user=xxx&password=xxx ---
+    if (request.method === 'GET' && url.pathname === '/conversations') {
+      const user = url.searchParams.get('user');
+      const password = url.searchParams.get('password');
+      if (password !== env.APP_PASSWORD) {
+        return new Response(JSON.stringify({ error: 'Non autorise' }), {
+          status: 401, headers: { ...headers, 'Content-Type': 'application/json' },
+        });
+      }
+      if (!user) {
+        return new Response(JSON.stringify({ error: 'Parametre user requis' }), {
+          status: 400, headers: { ...headers, 'Content-Type': 'application/json' },
+        });
+      }
+      const key = `conversations:${user.toLowerCase().trim()}`;
+      const data = await env.CONVERSATIONS_KV.get(key, 'json');
+      return new Response(JSON.stringify({ conversations: data || [] }), {
+        status: 200, headers: { ...headers, 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Only POST allowed for other routes
     if (request.method !== 'POST') {
       return new Response(JSON.stringify({ error: 'Method not allowed' }), {
         status: 405,
@@ -142,12 +166,30 @@ export default {
     }
 
     // --- Route: /auth ---
-    const url = new URL(request.url);
     if (url.pathname === '/auth') {
       const isValid = body.password === env.APP_PASSWORD;
       return new Response(JSON.stringify({ authenticated: isValid }), {
         status: isValid ? 200 : 401,
         headers: { ...headers, 'Content-Type': 'application/json' },
+      });
+    }
+
+    // --- Route: POST /conversations --- (save)
+    if (url.pathname === '/conversations') {
+      if (body.password !== env.APP_PASSWORD) {
+        return new Response(JSON.stringify({ error: 'Non autorise' }), {
+          status: 401, headers: { ...headers, 'Content-Type': 'application/json' },
+        });
+      }
+      if (!body.user || !Array.isArray(body.conversations)) {
+        return new Response(JSON.stringify({ error: 'Parametres user et conversations requis' }), {
+          status: 400, headers: { ...headers, 'Content-Type': 'application/json' },
+        });
+      }
+      const key = `conversations:${body.user.toLowerCase().trim()}`;
+      await env.CONVERSATIONS_KV.put(key, JSON.stringify(body.conversations));
+      return new Response(JSON.stringify({ saved: true }), {
+        status: 200, headers: { ...headers, 'Content-Type': 'application/json' },
       });
     }
 
